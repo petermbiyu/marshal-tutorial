@@ -1,0 +1,43 @@
+import { z } from "zod";
+
+export const courseLevel = ["Beginner", "Intermediate", "Advance"] as const;
+export const courseStatus = ["Draft", "Published", "Archived"] as const;
+export const courseCategory = [
+  "Development",
+  "Business",
+  "IT & Software",
+  "Design",
+  "Health & Fitness",
+  "Personal Development",
+  "Marketing",
+  "Teaching & Academics",
+  "Music",
+  "Finance",
+] as const;
+
+export const courseSchema = z.object({
+  title: z
+    .string()
+    .min(3, { message: "Title must be at least be 3 characters" })
+    .max(100, { message: "Title cannot exceed 100 characters" }),
+  description: z
+    .string()
+    .min(3, { message: "Description must be at least be 3 characters" }),
+  fileKey: z.string().min(1, { message: "File is required" }),
+  price: z.coerce
+    .number()
+    .min(1, { message: "Price must be a positive number" }),
+  duration: z.coerce
+    .number()
+    .min(1, { message: "Duration must be at least be 1 hour" })
+    .max(500, { message: "Duration cannot exceed 500 hours" }),
+  level: z.enum(courseLevel, { message: "Level is required" }),
+  category: z.enum(courseCategory, { message: "Category is required" }),
+  smallDescription: z
+    .string()
+    .min(3, { message: "Small decription must be at least be 3 characters" })
+    .max(100, { message: "Small description cannot exceed 100 characters" }),
+  slug: z.string().min(3, { message: "Slug must be at least be 3 characters" }),
+  status: z.enum(courseStatus, { message: "Status is required" }),
+});
+export type courseSchemaType = z.infer<typeof courseSchema>;
