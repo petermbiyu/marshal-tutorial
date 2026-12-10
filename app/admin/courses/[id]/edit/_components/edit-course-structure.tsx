@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ComponentProps } from "react";
+import { useState, useTransition, type ComponentProps } from "react";
 import { DragDropProvider } from "@dnd-kit/react";
 import { useSortable } from "@dnd-kit/react/sortable";
 import { move } from "@dnd-kit/helpers";
@@ -20,13 +20,15 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
+import { UpdateCourseStructure } from "../action";
+import { toast } from "@/components/ui/toast";
 
 interface SortableItemProps {
   id: string;
   index: number;
-  type: "chapter" | "lesson";
+  type: string; // for cross chapter lesson transfer, use - "chapter" | "lesson";
   group?: string;
-  accept?: ("chapter" | "lesson")[];
+  accept?: string[]; //("chapter" | "lesson")[];
   children: (handleRef: (element: Element | null) => void) => React.ReactNode;
 }
 
@@ -34,9 +36,9 @@ interface iAppProp {
   data: NonNullable<AdminCourseType>;
 }
 
-type DragOverHandler = NonNullable<
-  ComponentProps<typeof DragDropProvider>["onDragOver"]
->;
+// type DragOverHandler = NonNullable<
+//   ComponentProps<typeof DragDropProvider>["onDragOver"]
+// >;
 type DragEndHandler = NonNullable<
   ComponentProps<typeof DragDropProvider>["onDragEnd"]
 >;
@@ -84,30 +86,82 @@ const EditCourseStructure = ({ data }: iAppProp) => {
     })) || [];
 
   const [items, setItems] = useState(initialItems);
+  const [isPending, startTransition] = useTransition();
 
-  const handleDragOver: DragOverHandler = (event) => {
-    const { source } = event.operation;
-    if (!source || source.type === "chapter") return;
+  const persist = (nextItems: typeof items) => {
+    startTransition(async () => {
+      const res = await UpdateCourseStructure({
+        courseId: data.id,
+        chapters: nextItems.map((chapter, chapterIndex) => ({
+          id: chapter.id,
+          position: chapterIndex + 1,
+          lessons: chapter.lessons.map((lesson, lessonIndex) => ({
+            id: lesson.id,
+            position: lessonIndex + 1,
+          })),
+        })),
+      });
 
-    setItems((prevItems) => {
-      const record = Object.fromEntries(
-        prevItems.map((c) => [c.id, c.lessons]),
-      );
-      const updatedRecord = move(record, event);
-
-      return prevItems.map((c) => ({
-        ...c,
-        lessons: updatedRecord[c.id] ?? c.lessons,
-      }));
+      if (res.status == "success") {
+        toast.add({ type: "success", description: "Order saved successfully" });
+      } else {
+        toast.add({ type: "error", description: "Error saving order" });
+      }
     });
   };
+
+  // const handleDragOver: DragOverHandler = (event) => {
+  //   const { source } = event.operation;
+  //   if (!source || source.type === "chapter") return;
+
+  //   setItems((prevItems) => {
+  //     const record = Object.fromEntries(
+  //       prevItems.map((c) => [c.id, c.lessons]),
+  //     );
+  //     const updatedRecord = move(record, event);
+
+  //     return prevItems.map((c) => ({
+  //       ...c,
+  //       lessons: updatedRecord[c.id] ?? c.lessons,
+  //     }));
+  //   });
+  // };
 
   const handleDragEnd: DragEndHandler = (event) => {
     if (event.canceled) return;
     const { source } = event.operation;
+    if (!source) return;
 
-    if (source?.type === "chapter") {
-      setItems((prev) => move(prev, event));
+    let nextItems = items;
+
+    // reorder chapter
+    if (source.type === "chapter") {
+      nextItems = move(items, event);
+      // setItems((prev) => move(prev, event));
+      return;
+    }
+
+    // reorder lessons
+    if (String(source.type).startsWith("lesson-")) {
+      const chapterId = String(source.type).replace("lesson-", "");
+
+      // setItems((prev) =>
+      //   prev.map((chapter) =>
+      //     chapter.id === chapterId
+      //       ? { ...chapter, lessons: move(chapter.lessons, event) }
+      //       : chapter,
+      //   ),
+      // );
+      nextItems = items.map((chapter) =>
+        chapter.id === chapterId
+          ? { ...chapter, lessons: move(chapter.lessons, event) }
+          : chapter,
+      );
+    }
+
+    if (nextItems !== items) {
+      setItems(nextItems);
+      persist(nextItems);
     }
   };
 
@@ -122,7 +176,8 @@ const EditCourseStructure = ({ data }: iAppProp) => {
   }
 
   return (
-    <DragDropProvider onDragOver={handleDragOver} onDragEnd={handleDragEnd}>
+    // onDragOver={handleDragOver}
+    <DragDropProvider onDragEnd={handleDragEnd}>
       <Card>
         <CardHeader className="flex flex-row items-center justify-between border-b border-border">
           <CardTitle>Chapters</CardTitle>
@@ -134,7 +189,7 @@ const EditCourseStructure = ({ data }: iAppProp) => {
               id={chapter.id}
               index={chapterIndex}
               type="chapter"
-              accept={["chapter", "lesson"]}
+              accept={["chapter"]}
             >
               {(chapterHandleRef) => (
                 <Card>
@@ -183,9 +238,9 @@ const EditCourseStructure = ({ data }: iAppProp) => {
                             key={lesson.id}
                             id={lesson.id}
                             index={lessonIndex}
-                            type="lesson"
-                            group={chapter.id}
-                            accept={["lesson"]}
+                            type={`lesson-${chapter.id}`}
+                            // group={chapter.id}
+                            accept={[`lesson-${chapter.id}`]}
                           >
                             {(lessonHandleRef) => (
                               <div className="flex items-center justify-between p-2 hover:bg-accent rounded-sm border bg-background">
