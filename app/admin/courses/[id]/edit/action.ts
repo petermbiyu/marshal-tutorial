@@ -10,6 +10,7 @@ import {
   updateCourseStructureInput,
 } from "@/lib/zodSchema";
 import { request } from "@arcjet/next";
+import { revalidatePath } from "next/cache";
 
 const aj = arcjet
   .withRule(
@@ -82,6 +83,7 @@ export async function UpdateCourseStructure(
   // validate payload
   const validation = updateCourseStructureSchema.safeParse(input);
   if (!validation.success) {
+    console.error("validation failed", validation.error.flatten());
     return {
       status: "error",
       message: "Invalid course update payload",
@@ -98,6 +100,26 @@ export async function UpdateCourseStructure(
     };
   }
 
+  const req = await request();
+  const decision = await aj.protect(req, {
+    fingerprint: session.user.id,
+  });
+
+  if (decision.isDenied()) {
+    if (decision.reason.isBot()) {
+      return {
+        status: "error",
+        message: "Blocked due to bot suspicion. Contact support",
+      };
+    }
+    if (decision.reason.isRateLimit()) {
+      return {
+        status: "error",
+        message: "Too many attempts.",
+      };
+    }
+  }
+
   const course = await prisma.course.findUnique({
     where: { id: courseId },
     select: { id: true, userId: true },
@@ -110,7 +132,7 @@ export async function UpdateCourseStructure(
     };
   }
 
-  if (course.userId !== session?.user?.id && session?.user?.role === "admin") {
+  if (course.userId !== session?.user?.id && session?.user?.role !== "admin") {
     return {
       status: "error",
       message: "Not authorised",
@@ -154,17 +176,17 @@ export async function UpdateCourseStructure(
 
   try {
     await prisma.$transaction(async (tx) => {
-      for (const [index, chapter] of chapters.entries()) {
+      for (const chapter of chapters) {
         await tx.chapter.update({
           where: { id: chapter.id },
-          data: { position: index + 1 },
+          data: { position: chapter.position },
         });
 
-        for (const [lessonIndex, lesson] of chapter.lessons.entries()) {
+        for (const lesson of chapter.lessons) {
           await tx.lesson.update({
             where: { id: lesson.id },
             data: {
-              position: lessonIndex + 1,
+              position: lesson.position,
             },
           });
         }
@@ -177,6 +199,8 @@ export async function UpdateCourseStructure(
       message: "error updating course structure",
     };
   }
+
+  revalidatePath(`/admin/courses/${courseId}/edit`);
 
   return {
     status: "success",

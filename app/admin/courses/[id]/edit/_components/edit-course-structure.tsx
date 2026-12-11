@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition, type ComponentProps } from "react";
-import { DragDropProvider } from "@dnd-kit/react";
+import { DragDropProvider, DragEndEvent } from "@dnd-kit/react";
 import { useSortable } from "@dnd-kit/react/sortable";
 import { move } from "@dnd-kit/helpers";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -90,68 +90,43 @@ const EditCourseStructure = ({ data }: iAppProp) => {
 
   const persist = (nextItems: typeof items) => {
     startTransition(async () => {
-      const res = await UpdateCourseStructure({
-        courseId: data.id,
-        chapters: nextItems.map((chapter, chapterIndex) => ({
-          id: chapter.id,
-          position: chapterIndex + 1,
-          lessons: chapter.lessons.map((lesson, lessonIndex) => ({
-            id: lesson.id,
-            position: lessonIndex + 1,
+      try {
+        const res = await UpdateCourseStructure({
+          courseId: data.id,
+          chapters: nextItems.map((chapter, chapterIndex) => ({
+            id: chapter.id,
+            position: chapterIndex,
+            lessons: chapter.lessons.map((lesson, lessonIndex) => ({
+              id: lesson.id,
+              position: lessonIndex,
+            })),
           })),
-        })),
-      });
+        });
 
-      if (res.status == "success") {
-        toast.add({ type: "success", description: "Order saved successfully" });
-      } else {
-        toast.add({ type: "error", description: "Error saving order" });
+        if (res.status == "success") {
+          toast.add({ type: "success", description: res.message });
+        } else {
+          toast.add({ type: "error", description: res.message });
+        }
+      } catch (error) {
+        toast.add({ type: "error", description: "Network Error" });
       }
     });
   };
 
-  // const handleDragOver: DragOverHandler = (event) => {
-  //   const { source } = event.operation;
-  //   if (!source || source.type === "chapter") return;
-
-  //   setItems((prevItems) => {
-  //     const record = Object.fromEntries(
-  //       prevItems.map((c) => [c.id, c.lessons]),
-  //     );
-  //     const updatedRecord = move(record, event);
-
-  //     return prevItems.map((c) => ({
-  //       ...c,
-  //       lessons: updatedRecord[c.id] ?? c.lessons,
-  //     }));
-  //   });
-  // };
-
-  const handleDragEnd: DragEndHandler = (event) => {
+  const handleDragEnd: DragEndHandler = (event: DragEndEvent) => {
     if (event.canceled) return;
     const { source } = event.operation;
     if (!source) return;
 
-    let nextItems = items;
+    let nextItems: typeof items | null = null;
 
     // reorder chapter
     if (source.type === "chapter") {
       nextItems = move(items, event);
-      // setItems((prev) => move(prev, event));
-      return;
-    }
-
-    // reorder lessons
-    if (String(source.type).startsWith("lesson-")) {
+    } else if (String(source.type).startsWith("lesson-")) {
+      // reorder lessons
       const chapterId = String(source.type).replace("lesson-", "");
-
-      // setItems((prev) =>
-      //   prev.map((chapter) =>
-      //     chapter.id === chapterId
-      //       ? { ...chapter, lessons: move(chapter.lessons, event) }
-      //       : chapter,
-      //   ),
-      // );
       nextItems = items.map((chapter) =>
         chapter.id === chapterId
           ? { ...chapter, lessons: move(chapter.lessons, event) }
@@ -159,10 +134,20 @@ const EditCourseStructure = ({ data }: iAppProp) => {
       );
     }
 
-    if (nextItems !== items) {
-      setItems(nextItems);
-      persist(nextItems);
-    }
+    if (!nextItems) return;
+
+    setItems(nextItems);
+    persist(nextItems);
+
+    //   success: (result) => {
+    //     if (result.status === "success") return result.message;
+    //     throw new Error(result.message);
+    //   },
+    //   error: () => {
+    //     setItems(previousItems);
+    //     return "Failed to reorder lessons";
+    //   },
+    // });
   };
 
   function toggleChapter(chapterId: string) {

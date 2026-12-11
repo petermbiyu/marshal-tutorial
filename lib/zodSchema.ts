@@ -45,12 +45,12 @@ export type courseSchemaType = z.infer<typeof courseSchema>;
 // course reorder stucture
 export const lessonOrderSchema = z.object({
   id: z.string().min(1),
-  position: z.number().int().min(1),
+  position: z.number().int(),
 });
 
 export const chapterOrderSchema = z.object({
   id: z.string().min(1),
-  position: z.number().int().min(1),
+  position: z.number().int(),
   lessons: z.array(lessonOrderSchema),
 });
 
