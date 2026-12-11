@@ -41,3 +41,24 @@ export const courseSchema = z.object({
   status: z.enum(courseStatus, { message: "Status is required" }),
 });
 export type courseSchemaType = z.infer<typeof courseSchema>;
+
+// course reorder stucture
+export const lessonOrderSchema = z.object({
+  id: z.string().min(1),
+  position: z.number().int().min(1),
+});
+
+export const chapterOrderSchema = z.object({
+  id: z.string().min(1),
+  position: z.number().int().min(1),
+  lessons: z.array(lessonOrderSchema),
+});
+
+export const updateCourseStructureSchema = z.object({
+  courseId: z.string().min(1),
+  chapters: z.array(chapterOrderSchema).min(1),
+});
+
+export type updateCourseStructureInput = z.infer<
+  typeof updateCourseStructureSchema
+>;

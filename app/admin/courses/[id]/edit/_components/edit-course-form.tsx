@@ -35,7 +35,7 @@ import { Suspense, useTransition } from "react";
 import { tryCatch } from "@/hooks/try-catch";
 import { toast } from "@/components/ui/toast";
 import { useRouter } from "next/navigation";
-import { GetEditCourseData } from "../action";
+import { EditCourse } from "../action";
 import { AdminCourseType } from "@/app/data/admin/admin-get-course";
 
 interface iAppProps {
@@ -64,7 +64,7 @@ const EditCourseForm = ({ data }: iAppProps) => {
   function onSubmit(value: courseSchemaType) {
     startTransition(async () => {
       const { data: results, error } = await tryCatch(
-        GetEditCourseData(value, data.id),
+        EditCourse(value, data.id),
       );
       if (error) {
         toast.add({ type: "error", description: "Invalid form data" });
