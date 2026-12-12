@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, type ComponentProps } from "react";
+import { useEffect, useState, useTransition, type ComponentProps } from "react";
 import { DragDropProvider, DragEndEvent } from "@dnd-kit/react";
 import { useSortable } from "@dnd-kit/react/sortable";
 import { move } from "@dnd-kit/helpers";
@@ -22,6 +22,10 @@ import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { UpdateCourseStructure } from "../action";
 import { toast } from "@/components/ui/toast";
+import NewChapterModel from "./new-chapter-model";
+import NewLessonModel from "./new-lesson-model";
+import DeleteLesson from "./delete-lesson";
+import DeleteChapters from "./delete-chapter";
 
 interface SortableItemProps {
   id: string;
@@ -87,6 +91,23 @@ const EditCourseStructure = ({ data }: iAppProp) => {
 
   const [items, setItems] = useState(initialItems);
   const [isPending, startTransition] = useTransition();
+
+  useEffect(() => {
+    setItems((prev) => {
+      const updatedItems = data.chapter.map((chap) => ({
+        id: chap.id,
+        title: chap.title,
+        order: chap.position,
+        isOpen: prev.find((item) => item.id === chap.id)?.isOpen ?? true,
+        lessons: chap.lessons.map((lesson) => ({
+          id: lesson.id,
+          title: lesson.title,
+          order: lesson.position,
+        })),
+      }));
+      return updatedItems;
+    });
+  }, [data]);
 
   const persist = (nextItems: typeof items) => {
     startTransition(async () => {
@@ -166,6 +187,7 @@ const EditCourseStructure = ({ data }: iAppProp) => {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between border-b border-border">
           <CardTitle>Chapters</CardTitle>
+          <NewChapterModel courseId={data.id} />
         </CardHeader>
         <CardContent className="pt-4">
           {items.map((chapter, chapterIndex) => (
@@ -211,9 +233,13 @@ const EditCourseStructure = ({ data }: iAppProp) => {
                           {chapter.title}
                         </p>
                       </div>
-                      <Button variant="outline" size="icon">
+                      {/* <Button variant="outline" size="icon">
                         <Trash2 className="size-4" />
-                      </Button>
+                      </Button> */}
+                      <DeleteChapters
+                        courseId={data.id}
+                        chapterId={chapter.id}
+                      />
                     </div>
 
                     <CollapsibleContent>
@@ -246,17 +272,26 @@ const EditCourseStructure = ({ data }: iAppProp) => {
                                     {lesson.title}
                                   </Link>
                                 </div>
-                                <Button variant="outline" size="icon">
+                                <DeleteLesson
+                                  courseId={data.id}
+                                  chapterId={chapter.id}
+                                  lessonId={lesson.id}
+                                />
+                                {/* <Button variant="outline" size="icon">
                                   <Trash2 className="size-4" />
-                                </Button>
+                                </Button> */}
                               </div>
                             )}
                           </SortableItem>
                         ))}
                         <div className="pt-2">
-                          <Button className="w-full" variant="outline">
+                          <NewLessonModel
+                            courseId={data.id}
+                            chapterId={chapter.id}
+                          />
+                          {/* <Button className="w-full" variant="outline" onClick={HandleLesson}>
                             Create New Lesson
-                          </Button>
+                          </Button> */}
                         </div>
                       </div>
                     </CollapsibleContent>

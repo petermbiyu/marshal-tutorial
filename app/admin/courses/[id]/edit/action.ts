@@ -8,6 +8,10 @@ import {
   courseSchemaType,
   updateCourseStructureSchema,
   updateCourseStructureInput,
+  chapterCreateSchemaType,
+  chapterCreateSchema,
+  createLessonSchemaType,
+  createLessonSchema,
 } from "@/lib/zodSchema";
 import { request } from "@arcjet/next";
 import { revalidatePath } from "next/cache";
@@ -206,4 +210,223 @@ export async function UpdateCourseStructure(
     status: "success",
     message: "Course structure update successfull",
   };
+}
+
+export async function CreateChapter(
+  values: chapterCreateSchemaType,
+): Promise<apiRes> {
+  await RequireAdmin();
+  try {
+    const result = chapterCreateSchema.safeParse(values);
+    if (!result.success) {
+      return {
+        status: "error",
+        message: "Invalid data",
+      };
+    }
+    const { name, courseId } = result.data;
+
+    await prisma.$transaction(async (tx) => {
+      const maxPos = await tx.chapter.findFirst({
+        where: { courseId: courseId },
+        select: { position: true },
+        orderBy: { position: "desc" },
+      });
+      await tx.chapter.create({
+        data: {
+          title: name,
+          courseId: courseId,
+          position: (maxPos?.position ?? -1) + 1,
+        },
+      });
+    });
+
+    revalidatePath(`/admin/courses/${courseId}/edit`);
+
+    return {
+      status: "success",
+      message: "Chapter created successfully",
+    };
+  } catch (error: unknown) {
+    return {
+      status: "error",
+      message: error instanceof Error ? error.message : "Something went wrong",
+    };
+  }
+}
+
+export async function CreateLesson(
+  values: createLessonSchemaType,
+): Promise<apiRes> {
+  try {
+    const validation = createLessonSchema.safeParse(values);
+    if (!validation.success) {
+      return {
+        status: "error",
+        message: "Invalid payload",
+      };
+    }
+    const {
+      name,
+      description,
+      videoUrlKey,
+      thumbnailUrlKey,
+      chapterId,
+      courseId,
+    } = validation.data;
+
+    await prisma.$transaction(async (tx) => {
+      const maxPos = await tx.lesson.findFirst({
+        where: { chapterId: chapterId },
+        select: { position: true },
+        orderBy: { position: "desc" },
+      });
+
+      await tx.lesson.create({
+        data: {
+          title: name,
+          description: description,
+          videoUrlKey: videoUrlKey,
+          thumbnailUrlKey: thumbnailUrlKey,
+          chapterId: chapterId,
+          position: (maxPos?.position ?? -1) + 1,
+        },
+      });
+    });
+    revalidatePath(`/admin/courses/${courseId}/edit`);
+
+    return {
+      status: "success",
+      message: "Lesson created successfully",
+    };
+  } catch (error) {
+    return {
+      status: "error",
+      message: "Failed to create lesson",
+    };
+  }
+}
+
+export async function DeleteLesson({
+  chapterId,
+  courseId,
+  lessonId,
+}: {
+  chapterId: string;
+  courseId: string;
+  lessonId: string;
+}): Promise<apiRes> {
+  await RequireAdmin();
+  try {
+    const chapterWithLessons = await prisma.chapter.findUnique({
+      where: { id: chapterId },
+      select: {
+        lessons: {
+          orderBy: { position: "asc" },
+          select: { id: true, position: true },
+        },
+      },
+    });
+    if (!chapterWithLessons) {
+      return {
+        status: "error",
+        message: "Chapter not found",
+      };
+    }
+    const lessons = chapterWithLessons.lessons;
+    const lessonToDelete = lessons.find((lesson) => lesson.id === lessonId);
+    if (!lessonToDelete) {
+      return {
+        status: "error",
+        message: "Lesson not found",
+      };
+    }
+
+    const remainingLessons = lessons.filter((lesson) => lesson.id !== lessonId);
+    const updates = remainingLessons.map((lesson, index) => {
+      return prisma.lesson.update({
+        where: { id: lesson.id },
+        data: { position: index },
+      });
+    });
+    await prisma.$transaction([
+      ...updates,
+      prisma.lesson.delete({ where: { id: lessonId, chapterId: chapterId } }),
+    ]);
+
+    revalidatePath(`/admin/courses/${courseId}/edit`);
+    return {
+      status: "success",
+      message: "Lesson Deleted Successfully",
+    };
+  } catch (error: unknown) {
+    return {
+      status: "error",
+      message:
+        error instanceof Error ? error.message : "Failed to delete lesson",
+    };
+  }
+}
+
+export async function DeleteChapter({
+  chapterId,
+  courseId,
+}: {
+  chapterId: string;
+  courseId: string;
+}): Promise<apiRes> {
+  await RequireAdmin();
+  try {
+    const courseWithChapter = await prisma.course.findUnique({
+      where: { id: courseId },
+      select: {
+        chapter: {
+          orderBy: { position: "asc" },
+          select: { id: true, position: true },
+        },
+      },
+    });
+    if (!courseWithChapter) {
+      return {
+        status: "error",
+        message: "Course not found",
+      };
+    }
+    const chapters = courseWithChapter.chapter;
+    const chapterToDelete = chapters.find(
+      (chapter) => chapter.id === chapterId,
+    );
+    if (!chapterToDelete) {
+      return {
+        status: "error",
+        message: "Chapter not found",
+      };
+    }
+
+    const remainingChapters = chapters.filter(
+      (chapter) => chapter.id !== chapterId,
+    );
+    const updates = remainingChapters.map((chapter, index) => {
+      return prisma.chapter.update({
+        where: { id: chapter.id },
+        data: { position: index },
+      });
+    });
+    await prisma.$transaction([
+      ...updates,
+      prisma.chapter.delete({ where: { id: chapterId, courseId: courseId } }),
+    ]);
+
+    revalidatePath(`/admin/courses/${courseId}/edit`);
+    return {
+      status: "success",
+      message: "Chapter Deleted Successfully",
+    };
+  } catch (error: unknown) {
+    return {
+      status: "error",
+      message:
+        error instanceof Error ? error.message : "Failed to delete Chapter",
+    };
+  }
 }

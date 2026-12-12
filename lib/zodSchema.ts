@@ -62,3 +62,24 @@ export const updateCourseStructureSchema = z.object({
 export type updateCourseStructureInput = z.infer<
   typeof updateCourseStructureSchema
 >;
+
+// chapter creation schema
+export const chapterCreateSchema = z.object({
+  name: z.string().min(3, { message: "Name cannot be less than 3 characters" }),
+  courseId: z.uuid({ message: "Invalid course ID" }),
+});
+
+export type chapterCreateSchemaType = z.infer<typeof chapterCreateSchema>;
+
+// lesson creation schema
+
+export const createLessonSchema = z.object({
+  name: z.string().min(1, { message: "Name cannot be less than 3 characters" }),
+  courseId: z.uuid({ message: "Invalid Course Id" }),
+  chapterId: z.uuid({ message: "Invalid chapter Id" }),
+  description: z.string().optional(),
+  thumbnailUrlKey: z.string().optional(),
+  videoUrlKey: z.string().optional(),
+});
+
+export type createLessonSchemaType = z.infer<typeof createLessonSchema>;
