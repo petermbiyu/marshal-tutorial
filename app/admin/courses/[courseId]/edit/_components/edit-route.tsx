@@ -11,8 +11,8 @@ import {
 import EditCourseForm from "./edit-course-form";
 import EditCourseStructure from "./edit-course-structure";
 const EditRoute = async ({ params }: { params: Params }) => {
-  const { id } = await params;
-  const data = await GetAdminCourse(id);
+  const { courseId } = await params;
+  const data = await GetAdminCourse(courseId);
   return (
     <div>
       <h1 className="text-3xl font-bold mb-8">

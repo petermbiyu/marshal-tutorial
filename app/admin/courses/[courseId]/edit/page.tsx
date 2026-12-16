@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import EditRoute from "./_components/edit-route";
 
-export type Params = Promise<{ id: string }>;
+export type Params = Promise<{ courseId: string }>;
 
 const page = async ({ params }: { params: Params }) => {
   return (

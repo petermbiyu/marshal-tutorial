@@ -83,3 +83,10 @@ export const createLessonSchema = z.object({
 });
 
 export type createLessonSchemaType = z.infer<typeof createLessonSchema>;
+
+// lesson edit schema
+export const lessonSchema = createLessonSchema.extend({
+  id: z.uuid({ message: "Invalid lesson ID" }),
+});
+
+export type lessonSchemaType = z.infer<typeof lessonSchema>;

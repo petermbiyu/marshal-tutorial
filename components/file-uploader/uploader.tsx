@@ -27,17 +27,23 @@ interface UploadState {
 interface iAppProp {
   value?: string;
   onChange: (value: string) => void;
+  fileTypeAccepted: "image" | "video";
   objectUrl?: string | null; // 1. Add this prop
 }
 // added the object url for teh edit route
-const Uploader = ({ value, onChange, objectUrl }: iAppProp) => {
+const Uploader = ({
+  value,
+  onChange,
+  fileTypeAccepted,
+  objectUrl,
+}: iAppProp) => {
   const [fileState, setFileState] = useState<UploadState>({
     error: false,
     file: null,
     id: null,
     uploading: false,
     progress: 0,
-    fileType: "image",
+    fileType: fileTypeAccepted,
     isDeleting: false,
     key: value,
     objectUrl: objectUrl ?? undefined,
@@ -54,7 +60,7 @@ const Uploader = ({ value, onChange, objectUrl }: iAppProp) => {
           fileName: file.name,
           contentType: file.type,
           size: file.size,
-          isImage: true,
+          isImage: fileTypeAccepted === "image" ? true : false,
         }),
       });
 
@@ -141,6 +147,7 @@ const Uploader = ({ value, onChange, objectUrl }: iAppProp) => {
         <RenderUploadedState
           previewUrl={fileState.objectUrl}
           isDeleting={fileState.isDeleting}
+          fileType={fileState.fileType}
           handleFileRemoval={handleRemoveFile}
         />
       );
@@ -186,7 +193,7 @@ const Uploader = ({ value, onChange, objectUrl }: iAppProp) => {
         uploading: false,
         objectUrl: undefined,
         id: null,
-        fileType: "image",
+        fileType: fileTypeAccepted,
         isDeleting: false,
         error: false,
       }));
@@ -221,15 +228,17 @@ const Uploader = ({ value, onChange, objectUrl }: iAppProp) => {
           error: false,
           id: uuidv4(),
           isDeleting: false,
-          fileType: "image",
+          fileType: fileTypeAccepted,
         });
         uploadFile(file);
       }
     },
-    accept: { "image/*": [] },
+    accept:
+      fileTypeAccepted === "video" ? { "video/*": [] } : { "image/*": [] },
     maxFiles: 1,
     multiple: false,
-    maxSize: 5 * 1024 * 1024, //5mb calculation
+    maxSize:
+      fileTypeAccepted === "image" ? 5 * 1024 * 1024 : 1 * 1024 * 1024 * 1024, //5mb calculation
     disabled: fileState.isDeleting || !!fileState.objectUrl,
     onDropRejected: (fileRejection: FileRejection[]) => {
       if (fileRejection.length) {

@@ -63,20 +63,30 @@ const RenderUploadingState = ({
 const RenderUploadedState = ({
   previewUrl,
   isDeleting,
+  fileType,
   handleFileRemoval,
 }: {
   previewUrl: string;
   isDeleting: boolean;
+  fileType: "video" | "image";
   handleFileRemoval: () => void;
 }) => {
   return (
-    <div>
-      <Image
-        src={previewUrl}
-        alt="Uploaded file"
-        fill
-        className="object-contain p2"
-      />
+    <div className="relative group w-full h-full flex items-center justify-center">
+      {fileType === "video" ? (
+        <video
+          src={previewUrl}
+          controls
+          className="rounded-md w-full h-full "
+        />
+      ) : (
+        <Image
+          src={previewUrl}
+          alt="Uploaded file"
+          fill
+          className="object-contain p2"
+        />
+      )}
       <Button
         variant={"destructive"}
         size={"icon"}

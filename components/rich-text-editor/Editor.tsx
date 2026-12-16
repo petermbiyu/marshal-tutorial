@@ -5,7 +5,23 @@ import StarterKit from "@tiptap/starter-kit";
 import Menubar from "./Menubar";
 import TextAlign from "@tiptap/extension-text-align";
 
-const Tiptap = ({ field }: { field: any }) => {
+const DEFAULT_CONTENT = "<p>Hello learned friend! 🌐</p>";
+
+// TipTap stores content as JSON, but older/seeded rows may hold plain text or HTML.
+function getInitialContent(value?: string) {
+  if (!value) return DEFAULT_CONTENT;
+  try {
+    return JSON.parse(value);
+  } catch {
+    return value;
+  }
+}
+
+const Tiptap = ({
+  field,
+}: {
+  field: { value?: string; onChange: (value: string) => void };
+}) => {
   const editor = useEditor({
     extensions: [
       StarterKit,
@@ -26,9 +42,7 @@ const Tiptap = ({ field }: { field: any }) => {
       field.onChange(isEmpty ? "" : JSON.stringify(editor.getJSON()));
     },
 
-    content: field.value
-      ? JSON.parse(field.value)
-      : "<p>Hello learned friend! 🌐</p>",
+    content: getInitialContent(field.value),
 
     immediatelyRender: false,
   });

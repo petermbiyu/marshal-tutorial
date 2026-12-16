@@ -180,6 +180,7 @@ const EditCourseForm = ({ data }: iAppProps) => {
                     onChange={field.onChange}
                     value={field.value}
                     objectUrl={data.objectUrl}
+                    fileTypeAccepted="image"
                   />
                 </FormControl>
                 <FormMessage />

@@ -194,7 +194,11 @@ const page = () => {
                   <FormItem className="w-full">
                     <FormLabel>Thumbnail Image</FormLabel>
                     <FormControl>
-                      <Uploader onChange={field.onChange} value={field.value} />
+                      <Uploader
+                        onChange={field.onChange}
+                        fileTypeAccepted="image"
+                        value={field.value}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
