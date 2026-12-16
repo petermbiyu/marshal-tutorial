@@ -43,10 +43,13 @@ import { tryCatch } from "@/hooks/try-catch";
 import { CreateCourse } from "./action";
 import { toast } from "@/components/ui/toast";
 import { useRouter } from "next/navigation";
+import { useConfetti } from "@/hooks/use-confetti";
 
 const page = () => {
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
+  const { triggerConfetti } = useConfetti();
+
   const form = useForm({
     resolver: zodResolver(courseSchema),
     defaultValues: {
@@ -72,6 +75,7 @@ const page = () => {
       }
       if (data.status === "success") {
         toast.add({ type: "success", description: data.message });
+        triggerConfetti();
         form.reset();
         router.push("/admin/courses");
       } else if (data.status === "error") {

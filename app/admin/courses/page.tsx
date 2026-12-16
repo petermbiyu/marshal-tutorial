@@ -3,6 +3,7 @@ import { buttonVariants } from "@/components/ui/button";
 
 import { Suspense } from "react";
 import AdminLoadCourses from "./_components/admin-load-courses";
+import LoadingSkeleton from "./_components/laoding-skeleton";
 
 const page = async () => {
   return (
@@ -18,7 +19,15 @@ const page = async () => {
       </div>
 
       <div>
-        <Suspense fallback={<>Loading...</>}>
+        <Suspense
+          fallback={
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 gap-7">
+              {Array.from({ length: 4 }).map((_, index) => (
+                <LoadingSkeleton key={index} />
+              ))}
+            </div>
+          }
+        >
           <AdminLoadCourses />
         </Suspense>
       </div>
