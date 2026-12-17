@@ -9,7 +9,7 @@ export default function LayoutPublic({
   return (
     <div className="min-h-svh w-screen">
       <Navbar />
-      <main className="container mx-auto px-4 md:px-6 lg:px-8 ">
+      <main className="container mx-auto px-4 md:px-6 lg:px-8 mt-32">
         {children}
       </main>
     </div>
