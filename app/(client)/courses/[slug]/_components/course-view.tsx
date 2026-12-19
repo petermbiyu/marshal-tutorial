@@ -19,11 +19,16 @@ import {
 } from "@/components/ui/collapsible";
 import { Card, CardContent } from "@/components/ui/card";
 import { CheckIcon } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { EnrollInCourseAction } from "../action";
+import { CourseBought } from "@/app/data/user/user-is-enrolled";
+import Link from "next/link";
+import EnrollButton from "./enroll-button";
 
 const CourseView = async ({ params }: { params: Params }) => {
   const { slug } = await params;
   const course = await GetCourse(slug);
+  const isEnrolled = await CourseBought(course.id);
   return (
     <div className="grid grid-cols-1 gap-8 lg:grid-cols-3 mt-5">
       <div className="order-1 lg:col-span-2">
@@ -238,10 +243,32 @@ const CourseView = async ({ params }: { params: Params }) => {
                   </li>
                 </ul>
               </div>
-              <Button className={"w-full"}>Enrol Now!</Button>
+              <div>
+                {isEnrolled ? (
+                  <Link
+                    href={"/dashboard"}
+                    className={buttonVariants({ className: "w-full" })}
+                  >
+                    Watch Now
+                  </Link>
+                ) : (
+                  <EnrollButton courseId={course.id} />
+                )}
+              </div>
+              {/* <form
+                action={async () => {
+                  "use server";
+                  EnrollInCourseAction(course.id);
+                }}
+              >
+                <Button type="submit" className={"w-full"}>
+                  Enrol Now!
+                </Button>
+              </form>
+
               <p className="mt-3 text-center text-xs text-muted-foreground">
                 30-day money-back guarantee
-              </p>
+              </p> */}
             </CardContent>
           </Card>
         </div>
